@@ -1,0 +1,121 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Password Strength Checker</title>
+    <style>
+        .meter-container {
+            width: 320px;
+            height: 14px;
+            background: #e5e7eb;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        #meter-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            transition: width 0.4s ease, background-color 0.4s ease;
+        }
+
+        .str-very-weak {
+            color: #b91c1c;
+        }
+
+        .str-weak {
+            color: #dc2626;
+        }
+
+        .str-medium {
+            color: #d97706;
+        }
+
+        .str-strong {
+            color: #16a34a;
+        }
+
+        .str-very-strong {
+            color: #15803d;
+        }
+    </style>
+    
+</head>
+<body>
+    <input type="password" id="pwd" placeholder="Password" />
+    <div class="meter-container">
+        <div id="meter-bar"></div>
+    </div>
+
+    <div id="strength-text"></div>
+    <div id="crack-time"></div>
+    <script>
+        const pwdInput = document.getElementById("pwd");
+        const bar = document.getElementById("meter-bar");
+        const strengthText = document.getElementById("strength-text");
+        const crackTime = document.getElementById("crack-time");
+
+        pwdInput.addEventListener("input", async () => {
+            if (!pwdInput.value) {
+                bar.style.width = "0%";
+                strengthText.innerText = "";
+                crackTime.innerText = "";
+                return;
+            }
+
+            const res = await fetch("/api/password/analyze", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password: pwdInput.value })
+            });
+
+            const data = await res.json();
+
+            // Cap entropy at 100 for UI scaling
+            const fillPercent = Math.min(data.entropyBits, 100);
+
+            bar.style.width = fillPercent + "%";
+
+            let barColor, textClass;
+
+            switch (data.strength) {
+                case "Very Weak":
+                    barColor = "#b91c1c";
+                    textClass = "str-very-weak";
+                    pwdInput.style.color = "#b91c1c";
+                    break;
+                case "Weak":
+                    barColor = "#dc2626";
+                    textClass = "str-weak";
+                    pwdInput.style.color = "#dc2626";
+                    break;
+                case "Medium":
+                    barColor = "#d97706";
+                    textClass = "str-medium";
+                    pwdInput.style.color = "#d97706";
+                    break;
+                case "Strong":
+                    barColor = "#16a34a";
+                    textClass = "str-strong";
+                    pwdInput.style.color = "#16a34a";
+                    break;
+                default:
+                    barColor = "#15803d";
+                    textClass = "str-very-strong";
+                    pwdInput.style.color = "#15803d";
+            }
+
+            bar.style.backgroundColor = barColor;
+            strengthText.className = textClass;
+            strengthText.innerText = `Strength: ${data.strength}`;
+            crackTime.innerText = `Estimated crack time: ${data.estimatedCrackTime}`;
+
+            if (data.isBreached) {
+                strengthText.innerText += " ⚠️ (Password found in breach)";
+            }
+        });
+    </script>
+
+</body>
+</html>
