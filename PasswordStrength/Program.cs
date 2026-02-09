@@ -30,6 +30,7 @@ builder.Services.AddScoped<IArgon2HashService, Argon2HashService>();
 builder.Services.AddScoped<ICrackTimeService, CrackTimeService>();
 builder.Services.AddScoped<IEntropyService, EntropyService>();
 builder.Services.AddScoped<IHibpService, HibpService>();
+builder.Services.AddHttpClient<IHibpService, HibpService>();
 builder.Services.AddLogging();
 
 var app = builder.Build();

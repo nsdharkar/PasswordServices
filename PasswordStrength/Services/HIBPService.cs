@@ -6,9 +6,11 @@ namespace PasswordStrength.Services
     public class HibpService : IHibpService
     {
         private readonly ILogger<HibpService> _logger;
+        private readonly HttpClient _httpClient;
 
-        public HibpService(ILogger<HibpService> logger)
+        public HibpService(HttpClient httpClient, ILogger<HibpService> logger)
         {
+            _httpClient = httpClient;
             _logger = logger;
         }
 
@@ -29,19 +31,19 @@ namespace PasswordStrength.Services
                 string prefix = hash.Substring(0, 5);
                 string suffix = hash.Substring(5);
 
-                using var client = new HttpClient();
-                client.DefaultRequestHeaders.Add("User-Agent", "PasswordChecker");
+                //using var client = new HttpClient();
+                _httpClient.DefaultRequestHeaders.Add("User-Agent", "PasswordChecker");
 
-                var response = await client.GetStringAsync($"https://api.pwnedpasswords.com/range/{prefix}");
+                var response = await _httpClient.GetStringAsync($"https://api.pwnedpasswords.com/range/{prefix}");
 
                return response
                     .Split('\n')
                     .Any(line => line.StartsWith(suffix, StringComparison.OrdinalIgnoreCase));
                 
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex)
             {
-                _logger.LogError("Error connecting to HIBP API. Please check your network connection.");
+                _logger.LogError(ex, "Error connecting to HIBP API. Please check your network connection.");
                 return false;
             }
             catch
